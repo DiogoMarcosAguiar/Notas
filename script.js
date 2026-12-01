@@ -7,9 +7,17 @@ let itensNota = [];
 const esperarRenderizacao = (ms = 100) => new Promise(resolve => setTimeout(resolve, ms));
 
 // ==========================================
-// ATUALIZAR PREVIEW DA NOTA (CLIENTE, CONTATO, DATA)
+// ATUALIZAR PREVIEW DA NOTA (NÚMERO, CLIENTE, CONTATO, DATA)
 // ==========================================
 function atualizarPreviewNota() {
+  // 0. Atualiza Número do Pedido
+  const inputNumPedido = document.getElementById('numPedido');
+  const viewNumPedido = document.getElementById('viewNumPedido');
+
+  if (inputNumPedido && viewNumPedido) {
+    viewNumPedido.innerText = inputNumPedido.value.trim() || "001";
+  }
+
   // 1. Atualiza Nome do Cliente
   const inputCliente = document.getElementById('clienteNome') 
                     || document.getElementById('cliente') 
@@ -33,7 +41,9 @@ function atualizarPreviewNota() {
   }
 
   // 3. Atualiza Data do Pedido
-  const inputData = document.getElementById('dataEmissao') || document.getElementById('dataNota');
+  const inputData = document.getElementById('dataPedido') 
+                 || document.getElementById('dataEmissao') 
+                 || document.getElementById('dataNota');
   const viewData = document.getElementById('viewDataPedido') || document.getElementById('viewData');
 
   if (viewData) {
@@ -78,8 +88,6 @@ function adicionarItem(event) {
 
   const totalItem = quantidade * valorUnitario;
 
-  // Adiciona item ao array global
-
   itensNota.push({
     codigo,
     descricao,
@@ -88,13 +96,9 @@ function adicionarItem(event) {
     totalItem
   });
 
-  // Atualiza a tabela na prévia
   renderizarTabelaItens();
-
-  // ATUALIZA CLIENTE/CONTATO NA PRÉVIA
   atualizarPreviewNota();
 
-  // Limpa os campos do formulário de itens
   elCodigo.value = '';
   elDescricao.value = '';
   elQtd.value = '1';
@@ -139,32 +143,60 @@ function removerItem(index) {
   renderizarTabelaItens();
 }
 
-// Configuração inicial ao carregar a página
-document.addEventListener('DOMContentLoaded', () => {
-  const inputData = document.getElementById('dataEmissao') || document.getElementById('dataNota');
-  if (inputData) {
-    const hoje = new Date();
-    const ano = hoje.getFullYear();
-    const mes = String(hoje.getMonth() + 1).padStart(2, '0');
-    const dia = String(hoje.getDate()).padStart(2, '0');
-    inputData.value = `${ano}-${mes}-${dia}`;
-  }
-  atualizarPreviewNota();
-});
+// ==========================================
+// INICIALIZAÇÃO E NÚMERO DA NOTA
+// ==========================================
+(function inicializarNumeroNota() {
+  const STORAGE_KEY = 'dmartferro_num_nota_iniciado';
 
-
-document.addEventListener('DOMContentLoaded', () => {
-  // Sincroniza campos de entrada com a prévia
-  const inputsParaSincronizar = ['clienteNome', 'cliente', 'nomeCliente', 'clienteContato', 'contatoCliente', 'contato', 'dataEmissao', 'dataNota'];
-
-  inputsParaSincronizar.forEach(id => {
-    const el = document.getElementById(id);
-    if (el) {
-      el.addEventListener('input', atualizarPreviewNota);
-      el.addEventListener('change', atualizarPreviewNota);
+  function obterNumeroNota() {
+    if (!localStorage.getItem(STORAGE_KEY)) {
+      localStorage.setItem(STORAGE_KEY, '1');
+      return '077';
     }
-  });
 
-  // Atualização inicial
-  atualizarPreviewNota();
-});
+    const sorteado = Math.floor(Math.random() * 99) + 1;
+    return String(sorteado).padStart(3, '0');
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const inputNumPedido = document.getElementById('numPedido');
+    if (inputNumPedido) {
+      inputNumPedido.value = obterNumeroNota();
+    }
+
+    const inputData = document.getElementById('dataPedido') 
+                   || document.getElementById('dataEmissao') 
+                   || document.getElementById('dataNota');
+    if (inputData && !inputData.value) {
+      const hoje = new Date();
+      const ano = hoje.getFullYear();
+      const mes = String(hoje.getMonth() + 1).padStart(2, '0');
+      const dia = String(hoje.getDate()).padStart(2, '0');
+      inputData.value = `${ano}-${mes}-${dia}`;
+    }
+
+    const inputsParaSincronizar = [
+      'numPedido',
+      'clienteNome',
+      'cliente',
+      'nomeCliente',
+      'clienteContato',
+      'contatoCliente',
+      'contato',
+      'dataPedido',
+      'dataEmissao',
+      'dataNota'
+    ];
+
+    inputsParaSincronizar.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener('input', atualizarPreviewNota);
+        el.addEventListener('change', atualizarPreviewNota);
+      }
+    });
+
+    atualizarPreviewNota();
+  });
+})();
